@@ -19,8 +19,29 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// empty string. Disabling collection, an unreadable face, a missing name table and an oversized table all
 /// yield the same "no values" result instead of a failure, so a scan never stops on one damaged font.
 /// </remarks>
-public sealed class FontMetadataPlugin : IMediaMetadataCapability, IPluginSettingsConsumer
+public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Font Metadata";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
+        input.File is not null && input.FileSource is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
+
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    {
+        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
+        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+
     private const int ProviderPriority = 20;
 
     private readonly FontPluginOptions options;
