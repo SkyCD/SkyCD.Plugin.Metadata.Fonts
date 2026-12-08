@@ -4,7 +4,6 @@ using System.Threading;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Fonts.Exceptions;
 using SkyCD.Plugin.Metadata.Fonts.Models;
-using SkyCD.Plugin.Preview.Export;
 
 namespace SkyCD.Plugin.Metadata.Fonts.Export;
 
@@ -74,7 +73,8 @@ internal static class FontPreviewRenderer
         }
 
         using var image = surface.Snapshot();
-        var encoded = PreviewArtifactEncoder.EncodePng(image);
+        using var encodedData = image.Encode(SKEncodedImageFormat.Png, 100);
+        var encoded = encodedData?.ToArray();
         if (encoded is null || encoded.Length == 0)
         {
             throw new FontPreviewException("the image could not be encoded");
