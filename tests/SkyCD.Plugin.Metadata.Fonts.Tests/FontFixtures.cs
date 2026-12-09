@@ -123,7 +123,7 @@ internal static class FontFixtures
         return values;
     }
 
-    public static async Task<MediaExtractionResult> ExtractAsync(
+    public static Task<Dictionary<string, object>> ExtractAsync(
         byte[] font,
         Dictionary<string, string?>? settings = null,
         string extension = ".ttf",
@@ -131,14 +131,10 @@ internal static class FontFixtures
     {
         var plugin = new FontMetadataPlugin();
         plugin.ApplySettings(settings ?? Settings());
-        return await plugin.ExtractAsync(
-            new MediaItem(extension, null, font.Length),
-            new ByteArrayMediaSource(font),
-            progress: null,
-            cancellationToken);
+        return GatherAsync(plugin, font, extension, token: cancellationToken);
     }
 
-    public static async Task<MediaPreviewResult> GeneratePreviewAsync(
+    public static Task<MediaPreviewArtifact?> GeneratePreviewAsync(
         byte[] font,
         Dictionary<string, string?>? settings = null,
         string? groupKey = null,
@@ -148,11 +144,25 @@ internal static class FontFixtures
             FontPluginOptions.Default,
             _ => SkiaSharp.SKTypeface.FromFamilyName(null));
         plugin.ApplySettings(settings ?? Settings(previewsEnabled: true));
-        return await plugin.GeneratePreviewAsync(
-            new MediaItem(".ttf", null, font.Length, groupKey),
-            new ByteArrayMediaSource(font, budget: Math.Max(font.Length * 4, 1_000_000)),
-            progress: null,
-            cancellationToken);
+        return PreviewAsync(plugin, font, groupKey, cancellationToken);
+    }
+
+    internal static async Task<MediaPreviewArtifact?> PreviewAsync(FontPreviewPlugin plugin, byte[] font,
+        string? groupKey = null, CancellationToken token = default)
+    {
+        var properties = await GatherAsync(plugin, font, ".ttf", groupKey, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+    }
+
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, byte[] font,
+        string extension = ".ttf", string? groupKey = null, CancellationToken token = default)
+    {
+        using var source = new ByteArrayMetadataStream(font, budget: Math.Max(font.Length * 4L, 1_000_000));
+        var name = "fixture" + extension;
+        using var input = new MetadataGatheringInput(name, source) { GroupKey = groupKey };
+        var properties = new Dictionary<string, object>();
+        await gatherer.GatherAsync(MetadataTarget.FilePath(name), properties, input, token);
+        return properties;
     }
 
     private static byte[] BuildNameTable(IReadOnlyList<(ushort Id, string Value)> names)
