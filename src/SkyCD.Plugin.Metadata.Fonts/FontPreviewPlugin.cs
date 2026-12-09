@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,8 +20,20 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// yield an empty artifact list, the explicit "no preview" state. Metadata extraction is never affected by a
 /// preview failure.
 /// </remarks>
-public sealed class FontPreviewPlugin : IMediaPreviewCapability, IPluginSettingsConsumer
+public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Font Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private const int ProviderPriority = 20;
     private const int ReadBufferBytes = 64 * 1024;
 
@@ -52,90 +65,90 @@ public sealed class FontPreviewPlugin : IMediaPreviewCapability, IPluginSettings
             var current = settings;
             return current.CollectionEnabled && current.PreviewsEnabled
                 ? new MediaDescriptor(current.Extensions, FontSchema.ContentTypes, FontSchema.Preview,
-                    Priority: ProviderPriority, IndexTimePreview: true)
-                : new MediaDescriptor([], [], FontSchema.Preview, Priority: ProviderPriority,
-                    IndexTimePreview: true);
+                    Priority: ProviderPriority)
+                : new MediaDescriptor([], [], FontSchema.Preview, Priority: ProviderPriority);
         }
     }
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         var current = settings;
         if (!current.CollectionEnabled || !current.PreviewsEnabled)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         var signature = string.Join('|', current.PreviewSize, current.PreviewLimitPerFolder, current.PreviewText,
             current.PreviewsEnabled);
-        if (!limits.TryReserve(item.GroupKey, current.PreviewLimitPerFolder, signature))
+        if (!limits.TryReserve(input.GroupKey, current.PreviewLimitPerFolder, signature))
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         try
         {
-            if (source.Length <= 0 || source.Length > options.MaxFontBytes)
+            cancellationToken.ThrowIfCancellationRequested();
+            var source = input.Stream;
+            var length = source.CanSeek ? source.Length :
+                properties.TryGetValue("Length", out var value) && value is long knownLength ? knownLength : 0;
+            if (length <= 0 || length > Math.Min(options.MaxFontBytes, int.MaxValue))
             {
-                limits.Release(item.GroupKey);
-                progress?.Report(new MediaProgress(1));
-                return new MediaPreviewResult([]);
+                limits.Release(input.GroupKey);
+                input.Progress?.Report(new MediaProgress(1));
+                return MetadataGatheringResult.Skip(SourceId);
             }
 
-            progress?.Report(new MediaProgress(0.3));
-            var data = await ReadAllAsync(source, cancellationToken).ConfigureAwait(false);
-            progress?.Report(new MediaProgress(0.6));
+            input.Progress?.Report(new MediaProgress(0.3));
+            var data = await ReadAllAsync(source, (int)length, cancellationToken).ConfigureAwait(false);
+            input.Progress?.Report(new MediaProgress(0.6));
 
             var image = FontPreviewRenderer.Render(data, current.PreviewText, current.PreviewSize, options,
                 cancellationToken, createTypeface);
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([new MediaPreviewArtifact(FontPreviewRenderer.ContentType, image)]);
+            input.Progress?.Report(new MediaProgress(1));
+            properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(FontPreviewRenderer.ContentType, image);
+            return MetadataGatheringResult.Success(SourceId);
         }
         catch (OperationCanceledException)
         {
-            limits.Release(item.GroupKey);
+            limits.Release(input.GroupKey);
             throw;
         }
         catch (FontPreviewException)
         {
-            limits.Release(item.GroupKey);
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            limits.Release(input.GroupKey);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            limits.Release(item.GroupKey);
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            limits.Release(input.GroupKey);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
     }
 
-    private static async Task<byte[]> ReadAllAsync(IMediaSource source, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadAllAsync(Stream source, int length, CancellationToken cancellationToken)
     {
-        var length = checked((int)source.Length);
         var buffer = new byte[length];
         var offset = 0;
         while (offset < length)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var chunk = Math.Min(ReadBufferBytes, length - offset);
-            var memory = await source.ReadAsync(offset, chunk, cancellationToken).ConfigureAwait(false);
-            if (memory.Length == 0)
-            {
+            var read = await source.ReadAsync(buffer.AsMemory(offset, chunk), cancellationToken).ConfigureAwait(false);
+            if (read == 0)
                 throw new FontPreviewException("the source ended unexpectedly");
-            }
 
-            memory.Span[..Math.Min(memory.Length, length - offset)].CopyTo(buffer.AsSpan(offset));
-            offset += Math.Min(memory.Length, length - offset);
+            offset += read;
         }
 
         return buffer;

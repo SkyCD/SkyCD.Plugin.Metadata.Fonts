@@ -18,13 +18,9 @@ public sealed class FontPreviewPluginTests
         plugin.ApplySettings(FontFixtures.Settings(previewsEnabled: false));
 
         Assert.Empty(plugin.Descriptor.Extensions);
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".ttf", null, 100),
-            new ByteArrayMediaSource(FontFixtures.Sfnt("Ignored")),
-            progress: null,
-            default);
+        var result = await FontFixtures.PreviewAsync(plugin, FontFixtures.Sfnt("Ignored"));
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -32,7 +28,7 @@ public sealed class FontPreviewPluginTests
     {
         var result = await FontFixtures.GeneratePreviewAsync(FontFixtures.Sfnt("Rendering Face"));
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal(FontPreviewRenderer.ContentType, artifact.ContentType);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, artifact.Data.Span[..4].ToArray());
         using var image = SKBitmap.Decode(artifact.Data.Span.ToArray());
@@ -49,19 +45,15 @@ public sealed class FontPreviewPluginTests
         var plugin = new FontPreviewPlugin(FontPluginOptions.Default, _ => SKTypeface.FromFamilyName(null));
         plugin.ApplySettings(settings);
 
-        async Task<MediaPreviewResult> GenerateAsync(string groupKey) => await plugin.GeneratePreviewAsync(
-            new MediaItem(".ttf", null, font.Length, groupKey),
-            new ByteArrayMediaSource(font, budget: Math.Max(font.Length * 4, 1_000_000)),
-            progress: null,
-            default);
+        async Task<MediaPreviewArtifact?> GenerateAsync(string groupKey) => await FontFixtures.PreviewAsync(plugin, font, groupKey);
 
         var first = await GenerateAsync("folder-a");
         var second = await GenerateAsync("folder-a");
         var other = await GenerateAsync("folder-b");
 
-        Assert.Single(first.Artifacts);
-        Assert.Empty(second.Artifacts);
-        Assert.Single(other.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(first);
+        Assert.Null(second);
+        Assert.IsType<MediaPreviewArtifact>(other);
     }
 
     [Fact]
@@ -73,8 +65,8 @@ public sealed class FontPreviewPluginTests
         var first = await FontFixtures.GeneratePreviewAsync(font, settings, groupKey: "folder");
         var second = await FontFixtures.GeneratePreviewAsync(font, settings, groupKey: "folder");
 
-        Assert.Single(first.Artifacts);
-        Assert.Single(second.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(first);
+        Assert.IsType<MediaPreviewArtifact>(second);
     }
 
     [Fact]
@@ -83,13 +75,9 @@ public sealed class FontPreviewPluginTests
         var plugin = new FontPreviewPlugin(FontPluginOptions.Default, _ => null);
         plugin.ApplySettings(FontFixtures.Settings(previewsEnabled: true));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".ttf", null, 100),
-            new ByteArrayMediaSource(FontFixtures.Sfnt("Undecodable")),
-            progress: null,
-            default);
+        var result = await FontFixtures.PreviewAsync(plugin, FontFixtures.Sfnt("Undecodable"));
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -100,13 +88,9 @@ public sealed class FontPreviewPluginTests
         var plugin = new FontPreviewPlugin(options, _ => SKTypeface.FromFamilyName(null));
         plugin.ApplySettings(FontFixtures.Settings(previewsEnabled: true));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".ttf", null, font.Length),
-            new ByteArrayMediaSource(font),
-            progress: null,
-            default);
+        var result = await FontFixtures.PreviewAsync(plugin, font);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]

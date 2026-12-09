@@ -16,13 +16,13 @@ public sealed class FontMetadataPluginTests
 
         var result = await FontFixtures.ExtractAsync(font);
 
-        Assert.Equal("Source Serif Pro", Value(result, FontSchema.Family).Text);
-        Assert.Equal("SemiBold", Value(result, FontSchema.Subfamily).Text);
-        Assert.Equal("Source Serif Pro SemiBold", Value(result, FontSchema.FullName).Text);
-        Assert.Equal("SourceSerifPro-SemiBold", Value(result, FontSchema.PostScriptName).Text);
-        Assert.Equal("Version 1.005", Value(result, FontSchema.Version).Text);
-        Assert.Equal("Copyright 2020 Adobe", Value(result, FontSchema.Copyright).Text);
-        Assert.DoesNotContain(result.Values, value => value.Key == FontSchema.FaceCount);
+        Assert.Equal("Source Serif Pro", result[FontSchema.Family]);
+        Assert.Equal("SemiBold", result[FontSchema.Subfamily]);
+        Assert.Equal("Source Serif Pro SemiBold", result[FontSchema.FullName]);
+        Assert.Equal("SourceSerifPro-SemiBold", result[FontSchema.PostScriptName]);
+        Assert.Equal("Version 1.005", result[FontSchema.Version]);
+        Assert.Equal("Copyright 2020 Adobe", result[FontSchema.Copyright]);
+        Assert.DoesNotContain(FontSchema.FaceCount, result.Keys);
     }
 
     [Fact]
@@ -32,10 +32,10 @@ public sealed class FontMetadataPluginTests
 
         var result = await FontFixtures.ExtractAsync(font);
 
-        Assert.Equal("Hummingbird", Value(result, FontSchema.Family).Text);
-        Assert.DoesNotContain(result.Values, value => value.Key == FontSchema.Subfamily);
-        Assert.DoesNotContain(result.Values, value => value.Key == FontSchema.Version);
-        Assert.DoesNotContain(result.Values, value => value.Key == FontSchema.Copyright);
+        Assert.Equal("Hummingbird", result[FontSchema.Family]);
+        Assert.DoesNotContain(FontSchema.Subfamily, result.Keys);
+        Assert.DoesNotContain(FontSchema.Version, result.Keys);
+        Assert.DoesNotContain(FontSchema.Copyright, result.Keys);
     }
 
     [Fact]
@@ -48,8 +48,8 @@ public sealed class FontMetadataPluginTests
 
         var result = await FontFixtures.ExtractAsync(collection, extension: ".ttc");
 
-        Assert.Equal("First Face", Value(result, FontSchema.Family).Text);
-        Assert.Equal(3, Value(result, FontSchema.FaceCount).Integer);
+        Assert.Equal("First Face", result[FontSchema.Family]);
+        Assert.Equal(3, result[FontSchema.FaceCount]);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class FontMetadataPluginTests
 
         var result = await FontFixtures.ExtractAsync(damaged);
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class FontMetadataPluginTests
     {
         var result = await FontFixtures.ExtractAsync("definitely not a font"u8.ToArray());
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -77,13 +77,9 @@ public sealed class FontMetadataPluginTests
         plugin.ApplySettings(FontFixtures.Settings(collectionEnabled: false));
 
         Assert.Empty(plugin.Descriptor.Extensions);
-        var result = await plugin.ExtractAsync(
-            new MediaItem(".ttf", null, 100),
-            new ByteArrayMediaSource(FontFixtures.Sfnt("Ignored")),
-            progress: null,
-            default);
+        var result = await FontFixtures.GatherAsync(plugin, FontFixtures.Sfnt("Ignored"));
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -102,9 +98,7 @@ public sealed class FontMetadataPluginTests
 
         var result = await FontFixtures.ExtractAsync(font, extension: ".otf");
 
-        Assert.Equal("CFF Face", Value(result, FontSchema.Family).Text);
+        Assert.Equal("CFF Face", result[FontSchema.Family]);
     }
 
-    private static MediaMetadataValue Value(MediaExtractionResult result, string key) =>
-        Assert.Single(result.Values, value => value.Key == key);
 }

@@ -6,7 +6,6 @@ using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Fonts.Exceptions;
 using SkyCD.Plugin.Metadata.Fonts.Models;
-using SkyCD.Plugin.Metadata.Fonts.Parsing;
 
 namespace SkyCD.Plugin.Metadata.Fonts;
 
@@ -26,21 +25,12 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsu
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private const int ProviderPriority = 20;
 
@@ -72,66 +62,67 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsu
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);
 
-    public Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
         var current = settings;
         if (!current.CollectionEnabled)
         {
-            progress?.Report(new MediaProgress(1));
-            return Task.FromResult(new MediaExtractionResult([]));
+            input.Progress?.Report(new MediaProgress(1));
+            return Task.FromResult(MetadataGatheringResult.Skip(SourceId));
         }
 
         IReadOnlyList<FontFace> faces;
         try
         {
-            using var stream = new SeekableMediaSourceStream(source, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var stream = input.Stream;
+            if (!stream.CanSeek)
+                return Task.FromResult(MetadataGatheringResult.Skip(SourceId));
             faces = FontFile.ReadFaces(stream, options, cancellationToken);
         }
         catch (FontFormatException)
         {
-            progress?.Report(new MediaProgress(1));
-            return Task.FromResult(new MediaExtractionResult([]));
+            input.Progress?.Report(new MediaProgress(1));
+            return Task.FromResult(MetadataGatheringResult.Skip(SourceId));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            progress?.Report(new MediaProgress(1));
-            return Task.FromResult(new MediaExtractionResult([]));
+            input.Progress?.Report(new MediaProgress(1));
+            return Task.FromResult(MetadataGatheringResult.Skip(SourceId));
         }
 
-        progress?.Report(new MediaProgress(0.8));
-        var values = BuildValues(faces[0], faces.Count);
-        progress?.Report(new MediaProgress(1));
-        return Task.FromResult(new MediaExtractionResult(values));
+        input.Progress?.Report(new MediaProgress(0.8));
+        WriteProperties(properties, faces[0], faces.Count);
+        input.Progress?.Report(new MediaProgress(1));
+        return Task.FromResult(MetadataGatheringResult.Success(SourceId));
     }
 
-    internal static List<MediaMetadataValue> BuildValues(FontFace face, int faceCount)
+    private static void WriteProperties(IDictionary<string, object> properties, FontFace face, int faceCount)
     {
         ArgumentNullException.ThrowIfNull(face);
 
-        var values = new List<MediaMetadataValue>();
-        AddText(values, FontSchema.Family, face.Family);
-        AddText(values, FontSchema.Subfamily, face.Subfamily);
-        AddText(values, FontSchema.FullName, face.FullName);
-        AddText(values, FontSchema.PostScriptName, face.PostScriptName);
-        AddText(values, FontSchema.Version, face.Version);
-        AddText(values, FontSchema.Copyright, face.Copyright);
+        AddText(properties, FontSchema.Family, face.Family);
+        AddText(properties, FontSchema.Subfamily, face.Subfamily);
+        AddText(properties, FontSchema.FullName, face.FullName);
+        AddText(properties, FontSchema.PostScriptName, face.PostScriptName);
+        AddText(properties, FontSchema.Version, face.Version);
+        AddText(properties, FontSchema.Copyright, face.Copyright);
         if (faceCount > 1)
         {
-            values.Add(new MediaMetadataValue(FontSchema.FaceCount, MediaMetadataType.Integer, Integer: faceCount));
+            properties[FontSchema.FaceCount] = faceCount;
         }
 
-        return values;
     }
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text));
+            properties[key] = text;
         }
     }
 }
