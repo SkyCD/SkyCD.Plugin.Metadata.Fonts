@@ -24,4 +24,4 @@ jobs:
       native-package-check: paths
       publish: true
       version: ${{ inputs.version || '' }}
-      skycd-ref: 99a6eab6bdcffc5f554d7b3da82710c2ba7869d7
+      skycd-ref: main
