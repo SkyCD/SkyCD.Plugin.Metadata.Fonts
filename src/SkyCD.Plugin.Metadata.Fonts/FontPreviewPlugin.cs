@@ -23,7 +23,7 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// </remarks>
 public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => FontSchema.PreviewSchemaId;
     public string DisplayName => "Font Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -57,10 +57,6 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
         this.createTypeface = createTypeface;
     }
 
-    public string OutputSchemaId => FontSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => FontSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => FontSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => settings.CollectionEnabled && settings.PreviewsEnabled ? settings.Extensions : [];
     public IReadOnlyList<string> SupportedContentTypes => settings.CollectionEnabled && settings.PreviewsEnabled ? FontSchema.ContentTypes : [];
     public int GatheringPriority => ProviderPriority;

@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.Fonts.Models;
 public static class FontSchema
 {
     public const string MetadataSchemaId = "skycd.font.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.font.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Family = "Family";
     public const string Subfamily = "Subfamily";
@@ -39,16 +37,5 @@ public static class FontSchema
         "application/x-font-opentype"
     ];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Family,
-        Subfamily,
-        FullName,
-        PostScriptName,
-        Version,
-        Copyright,
-        FaceCount
-    ];
-
     /// <summary>Preview results carry the rendered image rather than values, so the schema is identity only.</summary>
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }
