@@ -99,7 +99,7 @@ public sealed class FontPreviewPluginTests
         var font = FontFixtures.Sfnt("Any Face");
         var options = new FontPluginOptions(maxPreviewPixels: 100);
 
-        Assert.Throws<SkyCD.Plugin.Metadata.Fonts.Exceptions.FontPreviewException>(() =>
+        Assert.Throws<SkyCD.Plugin.Metadata.Fonts.Exceptions.FontPixelLimitException>(() =>
             FontPreviewRenderer.Render(font, "sample", 60, options, default,
                 _ => SKTypeface.FromFamilyName(null)));
     }

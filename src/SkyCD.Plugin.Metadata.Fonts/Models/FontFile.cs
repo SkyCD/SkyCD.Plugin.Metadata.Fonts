@@ -47,7 +47,7 @@ internal static class FontFile
         var length = stream.Length;
         if (length < SfntHeaderBytes)
         {
-            throw new FontFormatException("the file is too short to be a font");
+            throw new FontShortHeaderException();
         }
 
         var header = ReadExactly(stream, 0, SfntHeaderBytes, cancellationToken);
@@ -69,7 +69,7 @@ internal static class FontFile
 
         if (faces.Count == 0)
         {
-            throw new FontFormatException("no readable name table was found");
+            throw new FontMissingNameTableException();
         }
 
         return faces;
