@@ -17,7 +17,7 @@ public sealed class FontPreviewPluginTests
         var plugin = new FontPreviewPlugin();
         plugin.ApplySettings(FontFixtures.Settings(previewsEnabled: false));
 
-        Assert.Empty(plugin.Descriptor.Extensions);
+        Assert.Empty(plugin.SupportedExtensions);
         var result = await FontFixtures.PreviewAsync(plugin, FontFixtures.Sfnt("Ignored"));
 
         Assert.Null(result);
@@ -28,10 +28,10 @@ public sealed class FontPreviewPluginTests
     {
         var result = await FontFixtures.GeneratePreviewAsync(FontFixtures.Sfnt("Rendering Face"));
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal(FontPreviewRenderer.ContentType, artifact.ContentType);
-        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, artifact.Data.Span[..4].ToArray());
-        using var image = SKBitmap.Decode(artifact.Data.Span.ToArray());
+        var artifact = Assert.IsType<byte[]>(result);
+
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, artifact.AsSpan()[..4].ToArray());
+        using var image = SKBitmap.Decode(artifact);
         Assert.NotNull(image);
         Assert.InRange(image.Width, 64, 1600);
         Assert.InRange(image.Height, 48, 1200);
@@ -45,15 +45,15 @@ public sealed class FontPreviewPluginTests
         var plugin = new FontPreviewPlugin(FontPluginOptions.Default, _ => SKTypeface.FromFamilyName(null));
         plugin.ApplySettings(settings);
 
-        async Task<MediaPreviewArtifact?> GenerateAsync(string groupKey) => await FontFixtures.PreviewAsync(plugin, font, groupKey);
+        async Task<byte[]?> GenerateAsync(string groupKey) => await FontFixtures.PreviewAsync(plugin, font, groupKey);
 
         var first = await GenerateAsync("folder-a");
         var second = await GenerateAsync("folder-a");
         var other = await GenerateAsync("folder-b");
 
-        Assert.IsType<MediaPreviewArtifact>(first);
+        Assert.IsType<byte[]>(first);
         Assert.Null(second);
-        Assert.IsType<MediaPreviewArtifact>(other);
+        Assert.IsType<byte[]>(other);
     }
 
     [Fact]
@@ -65,8 +65,8 @@ public sealed class FontPreviewPluginTests
         var first = await FontFixtures.GeneratePreviewAsync(font, settings, groupKey: "folder");
         var second = await FontFixtures.GeneratePreviewAsync(font, settings, groupKey: "folder");
 
-        Assert.IsType<MediaPreviewArtifact>(first);
-        Assert.IsType<MediaPreviewArtifact>(second);
+        Assert.IsType<byte[]>(first);
+        Assert.IsType<byte[]>(second);
     }
 
     [Fact]

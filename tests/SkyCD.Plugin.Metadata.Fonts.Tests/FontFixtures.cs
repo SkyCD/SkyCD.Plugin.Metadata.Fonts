@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -135,7 +135,7 @@ internal static class FontFixtures
         return GatherAsync(plugin, font, extension, token: cancellationToken);
     }
 
-    public static Task<MediaPreviewArtifact?> GeneratePreviewAsync(
+    public static Task<byte[]?> GeneratePreviewAsync(
         byte[] font,
         Dictionary<string, string?>? settings = null,
         string? groupKey = null,
@@ -148,11 +148,11 @@ internal static class FontFixtures
         return PreviewAsync(plugin, font, groupKey, cancellationToken);
     }
 
-    internal static async Task<MediaPreviewArtifact?> PreviewAsync(FontPreviewPlugin plugin, byte[] font,
+    internal static async Task<byte[]?> PreviewAsync(FontPreviewPlugin plugin, byte[] font,
         string? groupKey = null, CancellationToken token = default)
     {
         var properties = await GatherAsync(plugin, font, ".ttf", groupKey, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
     internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, byte[] font,

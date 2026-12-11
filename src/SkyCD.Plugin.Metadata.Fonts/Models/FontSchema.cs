@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.Fonts.Models;
 public static class FontSchema
 {
     public const string MetadataSchemaId = "skycd.font.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.font.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Family = "Family";
     public const string Subfamily = "Subfamily";
@@ -39,17 +37,5 @@ public static class FontSchema
         "application/x-font-opentype"
     ];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Family),
-        new MediaMetadataField(Subfamily),
-        new MediaMetadataField(FullName),
-        new MediaMetadataField(PostScriptName),
-        new MediaMetadataField(Version),
-        new MediaMetadataField(Copyright),
-        new MediaMetadataField(FaceCount)
-    ]);
-
     /// <summary>Preview results carry the rendered image rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }

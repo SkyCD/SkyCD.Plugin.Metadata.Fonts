@@ -76,7 +76,7 @@ public sealed class FontMetadataPluginTests
         var plugin = new FontMetadataPlugin();
         plugin.ApplySettings(FontFixtures.Settings(collectionEnabled: false));
 
-        Assert.Empty(plugin.Descriptor.Extensions);
+        Assert.Empty(plugin.SupportedExtensions);
         var result = await FontFixtures.GatherAsync(plugin, FontFixtures.Sfnt("Ignored"));
 
         Assert.Empty(result);
@@ -88,7 +88,7 @@ public sealed class FontMetadataPluginTests
         var plugin = new FontMetadataPlugin();
         plugin.ApplySettings(FontFixtures.Settings(extensions: "ttf;woff2"));
 
-        Assert.Equal([".ttf", ".woff2"], plugin.Descriptor.Extensions);
+        Assert.Equal([".ttf", ".woff2"], plugin.SupportedExtensions);
     }
 
     [Fact]

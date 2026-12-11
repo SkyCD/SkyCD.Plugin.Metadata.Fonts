@@ -20,13 +20,10 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// </remarks>
 public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => FontSchema.MetadataSchemaId;
     public string DisplayName => "Font Metadata";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, ContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -47,17 +44,10 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsu
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor
-    {
-        get
-        {
-            var current = settings;
-            return current.CollectionEnabled
-                ? new MediaDescriptor(current.Extensions, FontSchema.ContentTypes, FontSchema.Metadata,
-                    Priority: ProviderPriority)
-                : new MediaDescriptor([], [], FontSchema.Metadata, Priority: ProviderPriority);
-        }
-    }
+    public IReadOnlyList<string> SupportedExtensions => settings.CollectionEnabled ? settings.Extensions : [];
+    private IReadOnlyList<string> ContentTypes => settings.CollectionEnabled ? FontSchema.ContentTypes : [];
+    public int GatheringPriority => ProviderPriority;
+    public bool IsOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);
@@ -65,7 +55,7 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsu
     public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
         var current = settings;

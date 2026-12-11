@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -23,13 +23,10 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// </remarks>
 public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => FontSchema.PreviewSchemaId;
     public string DisplayName => "Font Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, ContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -59,17 +56,10 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
         this.createTypeface = createTypeface;
     }
 
-    public MediaDescriptor Descriptor
-    {
-        get
-        {
-            var current = settings;
-            return current.CollectionEnabled && current.PreviewsEnabled
-                ? new MediaDescriptor(current.Extensions, FontSchema.ContentTypes, FontSchema.Preview,
-                    Priority: ProviderPriority)
-                : new MediaDescriptor([], [], FontSchema.Preview, Priority: ProviderPriority);
-        }
-    }
+    public IReadOnlyList<string> SupportedExtensions => settings.CollectionEnabled && settings.PreviewsEnabled ? settings.Extensions : [];
+    private IReadOnlyList<string> ContentTypes => settings.CollectionEnabled && settings.PreviewsEnabled ? FontSchema.ContentTypes : [];
+    public int GatheringPriority => ProviderPriority;
+    public bool IsOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);
@@ -77,7 +67,7 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
 
         var current = settings;
@@ -115,7 +105,7 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
             var image = FontPreviewRenderer.Render(data, current.PreviewText, current.PreviewSize, options,
                 cancellationToken, createTypeface);
             input.Progress?.Report(new MediaProgress(1));
-            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(FontPreviewRenderer.ContentType, image);
+            properties[KnownPropertyKeys.Thumbnail] = image;
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (OperationCanceledException)
