@@ -30,7 +30,7 @@ internal static class FontPreviewRenderer
         using var typeface = (createTypeface ?? DecodeTypeface)(fontData);
         if (typeface is null)
         {
-            throw new FontPreviewException("the glyphs could not be decoded");
+            throw new FontGlyphDecodeException();
         }
 
         IReadOnlyList<string> lines = SplitLines(text, options.MaxPreviewLines);
@@ -48,14 +48,14 @@ internal static class FontPreviewRenderer
         var height = Math.Clamp((int)MathF.Ceiling(lineHeight * lines.Count) + Padding * 2, 48, MaxHeight);
         if ((long)width * height > options.MaxPreviewPixels)
         {
-            throw new FontPreviewException("the preview exceeds the pixel limit");
+            throw new FontPixelLimitException();
         }
 
         var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var surface = SKSurface.Create(info);
         if (surface is null)
         {
-            throw new FontPreviewException("the drawing surface could not be created");
+            throw new FontSurfaceCreationException();
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -77,7 +77,7 @@ internal static class FontPreviewRenderer
         var encoded = encodedData?.ToArray();
         if (encoded is null || encoded.Length == 0)
         {
-            throw new FontPreviewException("the image could not be encoded");
+            throw new FontPreviewEncodeException();
         }
 
         return encoded;

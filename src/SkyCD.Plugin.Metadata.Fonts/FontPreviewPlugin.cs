@@ -147,7 +147,7 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
             var chunk = Math.Min(ReadBufferBytes, length - offset);
             var read = await source.ReadAsync(buffer.AsMemory(offset, chunk), cancellationToken).ConfigureAwait(false);
             if (read == 0)
-                throw new FontPreviewException("the source ended unexpectedly");
+                throw new FontTruncatedSourceException();
 
             offset += read;
         }
