@@ -23,7 +23,7 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// </remarks>
 public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Font Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -65,9 +65,8 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
         {
             var current = settings;
             return current.CollectionEnabled && current.PreviewsEnabled
-                ? new MediaDescriptor(current.Extensions, FontSchema.ContentTypes, FontSchema.Preview,
-                    Priority: ProviderPriority)
-                : new MediaDescriptor([], [], FontSchema.Preview, Priority: ProviderPriority);
+                ? FontSchema.Preview with { Extensions = current.Extensions, ContentTypes = FontSchema.ContentTypes, Priority = ProviderPriority }
+                : FontSchema.Preview with { Priority = ProviderPriority };
         }
     }
 
