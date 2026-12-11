@@ -41,15 +41,15 @@ public static class FontSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Family),
-        new MediaMetadataField(Subfamily),
-        new MediaMetadataField(FullName),
-        new MediaMetadataField(PostScriptName),
-        new MediaMetadataField(Version),
-        new MediaMetadataField(Copyright),
-        new MediaMetadataField(FaceCount)
+        Family,
+        Subfamily,
+        FullName,
+        PostScriptName,
+        Version,
+        Copyright,
+        FaceCount
     ]);
 
     /// <summary>Preview results carry the rendered image rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }
