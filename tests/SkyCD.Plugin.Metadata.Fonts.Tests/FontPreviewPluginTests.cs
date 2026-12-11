@@ -17,7 +17,7 @@ public sealed class FontPreviewPluginTests
         var plugin = new FontPreviewPlugin();
         plugin.ApplySettings(FontFixtures.Settings(previewsEnabled: false));
 
-        Assert.Empty(plugin.Descriptor.Extensions);
+        Assert.Empty(plugin.FileExtensions);
         var result = await FontFixtures.PreviewAsync(plugin, FontFixtures.Sfnt("Ignored"));
 
         Assert.Null(result);

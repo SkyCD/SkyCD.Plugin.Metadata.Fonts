@@ -20,11 +20,9 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// </remarks>
 public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Font Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -47,16 +45,14 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsu
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor
-    {
-        get
-        {
-            var current = settings;
-            return current.CollectionEnabled
-                ? FontSchema.Metadata with { Extensions = current.Extensions, ContentTypes = FontSchema.ContentTypes, Priority = ProviderPriority }
-                : FontSchema.Metadata with { Priority = ProviderPriority };
-        }
-    }
+    public string OutputSchemaId => FontSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => FontSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => FontSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => settings.CollectionEnabled ? settings.Extensions : [];
+    public IReadOnlyList<string> FileContentTypes => settings.CollectionEnabled ? FontSchema.ContentTypes : [];
+    public int FilePriority => ProviderPriority;
+    public bool IsFileOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);

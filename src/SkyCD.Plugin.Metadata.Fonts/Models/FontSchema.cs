@@ -39,8 +39,7 @@ public static class FontSchema
         "application/x-font-opentype"
     ];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         Family,
         Subfamily,
         FullName,
@@ -48,8 +47,8 @@ public static class FontSchema
         Version,
         Copyright,
         FaceCount
-    ]);
+    ];
 
     /// <summary>Preview results carry the rendered image rather than values, so the schema is identity only.</summary>
-    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

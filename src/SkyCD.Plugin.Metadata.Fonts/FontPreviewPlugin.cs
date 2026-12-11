@@ -23,11 +23,9 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// </remarks>
 public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Font Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -59,16 +57,14 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
         this.createTypeface = createTypeface;
     }
 
-    public MediaDescriptor Descriptor
-    {
-        get
-        {
-            var current = settings;
-            return current.CollectionEnabled && current.PreviewsEnabled
-                ? FontSchema.Preview with { Extensions = current.Extensions, ContentTypes = FontSchema.ContentTypes, Priority = ProviderPriority }
-                : FontSchema.Preview with { Priority = ProviderPriority };
-        }
-    }
+    public string OutputSchemaId => FontSchema.PreviewSchemaId;
+    public int OutputSchemaVersion => FontSchema.PreviewSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => FontSchema.PreviewPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => settings.CollectionEnabled && settings.PreviewsEnabled ? settings.Extensions : [];
+    public IReadOnlyList<string> FileContentTypes => settings.CollectionEnabled && settings.PreviewsEnabled ? FontSchema.ContentTypes : [];
+    public int FilePriority => ProviderPriority;
+    public bool IsFileOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);
