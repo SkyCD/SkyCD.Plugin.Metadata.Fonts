@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -151,7 +152,7 @@ internal static class FontFixtures
         string? groupKey = null, CancellationToken token = default)
     {
         var properties = await GatherAsync(plugin, font, ".ttf", groupKey, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
     }
 
     internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, byte[] font,

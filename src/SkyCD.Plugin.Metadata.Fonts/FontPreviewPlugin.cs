@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -114,7 +115,7 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
             var image = FontPreviewRenderer.Render(data, current.PreviewText, current.PreviewSize, options,
                 cancellationToken, createTypeface);
             input.Progress?.Report(new MediaProgress(1));
-            properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(FontPreviewRenderer.ContentType, image);
+            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(FontPreviewRenderer.ContentType, image);
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (OperationCanceledException)
