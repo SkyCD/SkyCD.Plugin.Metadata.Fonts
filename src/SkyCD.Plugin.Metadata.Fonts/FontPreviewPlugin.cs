@@ -105,7 +105,7 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
             var image = FontPreviewRenderer.Render(data, current.PreviewText, current.PreviewSize, options,
                 cancellationToken, createTypeface);
             input.Progress?.Report(new MediaProgress(1));
-            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(FontPreviewRenderer.ContentType, image);
+            properties[KnownPropertyKeys.Thumbnail] = image;
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (OperationCanceledException)
