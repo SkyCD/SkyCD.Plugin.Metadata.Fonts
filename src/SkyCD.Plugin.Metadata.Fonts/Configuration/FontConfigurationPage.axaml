@@ -16,7 +16,7 @@
                               MaxHeight="96" />
         <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
             <TextBlock Text="Preview text size (points)" FontWeight="SemiBold" />
-            <NumericUpDown
+            <input:SkyNumericUpDown
                            x:Name="PreviewSizeBox"
                            Minimum="8"
                            Maximum="200"
@@ -27,7 +27,7 @@
             <TextBlock
                        Text="Maximum previews per folder (0 = no limit)"
                        FontWeight="SemiBold" />
-            <NumericUpDown
+            <input:SkyNumericUpDown
                            x:Name="PreviewLimitBox"
                            Minimum="0"
                            Maximum="1000"
