@@ -13,11 +13,8 @@
              SkiaSharp is already used by SkyCD.Plugin.Metadata.Image, SkyCD.Plugin.Metadata.Rtf and SkyCD.Plugin.Metadata.EComic. -->
         <PackageReference Include="SkiaSharp" Version="3.119.4"/>
         <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4"/>
-        <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="3.119.4"/>
-        <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4"/>
         <!-- Configuration surface only; extraction never touches UI types. -->
         <PackageReference Include="Avalonia" Version="12.1.6"/>
-        <PackageReference Include="Avalonia.Desktop" Version="12.1.6"/>
     </ItemGroup>
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
