@@ -62,4 +62,4 @@ Open **Options → Metadata → Fonts and Previews**. **Save** keeps your values
 - Development setup: install the current .NET SDK (the version this repository pins is in `global.json`). The plugin builds from the published `SkyCD.SDK` package, so no SkyCD checkout is needed. Restore requires access to the SkyCD GitHub Packages feed configured in `NuGet.Config`.
 - Build and test: `dotnet build src/SkyCD.Plugin.Metadata.Fonts/SkyCD.Plugin.Metadata.Fonts.csproj -c Release` and `dotnet test tests/SkyCD.Plugin.Metadata.Fonts.Tests/SkyCD.Plugin.Metadata.Fonts.Tests.csproj -c Release`. The configuration page has its own headless test project: `dotnet test tests/SkyCD.Plugin.Metadata.Fonts.Ui.Tests/SkyCD.Plugin.Metadata.Fonts.Ui.Tests.csproj -c Release`.
 
-Licensed under [MIT](LICENSE). Bundled dependencies retain their own licenses. The preview image is drawn with [SkiaSharp](https://github.com/dotnet/SkiaSharp), an open source drawing library.
+The preview image is drawn with [SkiaSharp](https://github.com/dotnet/SkiaSharp), an open source drawing library.
