@@ -4,7 +4,8 @@ using System.IO;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Fonts.Exceptions;
 using SkyCD.Plugin.Metadata.Fonts.Export;
@@ -21,7 +22,7 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// yield an empty artifact list, the explicit "no preview" state. Metadata extraction is never affected by a
 /// preview failure.
 /// </remarks>
-public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsumer
+public sealed class FontPreviewPlugin : IMetadataGatherer, IDisposable
 {
     public string SourceId => FontSchema.PreviewSchemaId;
     public string DisplayName => "Font Preview";
@@ -39,10 +40,17 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
     private readonly PreviewLimitTracker limits = new();
     private readonly Func<byte[], SkiaSharp.SKTypeface?>? createTypeface;
     private volatile FontSettings settings = FontSettings.Default;
+    private readonly IPluginSettingsCollection<FontSettingsRecord, string>? storedSettings;
 
-    public FontPreviewPlugin()
+    public FontPreviewPlugin(IPluginDatabaseService? database = null)
         : this(FontPluginOptions.Default)
     {
+        if (database is not null)
+        {
+            storedSettings = database.GetSettingsCollection<FontSettingsRecord, string>();
+            OnSettingsChanged(this, storedSettings.Get());
+            storedSettings.Changed += OnSettingsChanged;
+        }
     }
 
     public FontPreviewPlugin(FontPluginOptions options)
@@ -63,6 +71,13 @@ public sealed class FontPreviewPlugin : IMetadataGatherer, IPluginSettingsConsum
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);
+
+    private void OnSettingsChanged(object? sender, FontSettingsRecord value) => ApplySettings(value.ToDictionary());
+
+    public void Dispose()
+    {
+        if (storedSettings is not null) storedSettings.Changed -= OnSettingsChanged;
+    }
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

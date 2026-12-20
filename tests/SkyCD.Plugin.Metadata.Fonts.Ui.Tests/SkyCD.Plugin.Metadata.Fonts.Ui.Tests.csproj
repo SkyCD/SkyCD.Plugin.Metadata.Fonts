@@ -16,4 +16,7 @@
         <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Metadata.Fonts/SkyCD.Plugin.Metadata.Fonts.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
+    </ItemGroup>
 </Project>
