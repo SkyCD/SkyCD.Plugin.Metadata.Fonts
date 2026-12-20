@@ -26,10 +26,6 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IDisposable
     public bool IsSupported(MetadataGatheringInput input) =>
         input.MatchesFile(SupportedExtensions, ContentTypes);
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     private const int ProviderPriority = 20;
 
     private readonly FontPluginOptions options;
@@ -67,8 +63,8 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IDisposable
         if (storedSettings is not null) storedSettings.Changed -= OnSettingsChanged;
     }
 
-    public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         if (!IsSupported(input))
             return Task.FromResult(MetadataGatheringResult.Skip(SourceId));

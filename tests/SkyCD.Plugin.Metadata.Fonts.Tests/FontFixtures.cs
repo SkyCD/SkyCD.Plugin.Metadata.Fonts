@@ -162,7 +162,7 @@ internal static class FontFixtures
         var name = "fixture" + extension;
         using var input = new MetadataGatheringInput(name, source) { GroupKey = groupKey };
         var properties = new Dictionary<string, object>();
-        await gatherer.GatherAsync(MetadataTarget.FilePath(name), properties, input, token);
+        await gatherer.GatherAsync(input, properties, token);
         return properties;
     }
 
