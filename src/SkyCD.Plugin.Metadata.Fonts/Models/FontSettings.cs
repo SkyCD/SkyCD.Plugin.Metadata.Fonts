@@ -7,7 +7,7 @@ namespace SkyCD.Plugin.Metadata.Fonts.Models;
 
 /// <summary>
 /// User-facing options of the font plugin, persisted by the host's plugin configuration store and pushed
-/// into the capabilities through <c>IPluginSettingsConsumer</c>. Every option has a documented default, so a
+/// into the capabilities through the typed settings collection. Every option has a documented default, so a
 /// freshly installed plugin behaves predictably without opening the configuration surface.
 /// </summary>
 public sealed class FontSettings
