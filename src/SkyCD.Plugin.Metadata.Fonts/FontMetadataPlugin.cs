@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Fonts.Exceptions;
 using SkyCD.Plugin.Metadata.Fonts.Models;
@@ -18,7 +19,7 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// empty string. Disabling collection, an unreadable face, a missing name table and an oversized table all
 /// yield the same "no values" result instead of a failure, so a scan never stops on one damaged font.
 /// </remarks>
-public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsumer
+public sealed class FontMetadataPlugin : IMetadataGatherer, IDisposable
 {
     public string SourceId => FontSchema.MetadataSchemaId;
     public string DisplayName => "Font Metadata";
@@ -33,10 +34,17 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsu
 
     private readonly FontPluginOptions options;
     private volatile FontSettings settings = FontSettings.Default;
+    private readonly IPluginSettingsCollection<FontSettingsRecord, string>? storedSettings;
 
-    public FontMetadataPlugin()
+    public FontMetadataPlugin(IPluginDatabaseService? database = null)
         : this(FontPluginOptions.Default)
     {
+        if (database is not null)
+        {
+            storedSettings = database.GetSettingsCollection<FontSettingsRecord, string>();
+            OnSettingsChanged(this, storedSettings.Get());
+            storedSettings.Changed += OnSettingsChanged;
+        }
     }
 
     public FontMetadataPlugin(FontPluginOptions options)
@@ -51,6 +59,13 @@ public sealed class FontMetadataPlugin : IMetadataGatherer, IPluginSettingsConsu
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = FontSettings.From(settings);
+
+    private void OnSettingsChanged(object? sender, FontSettingsRecord value) => ApplySettings(value.ToDictionary());
+
+    public void Dispose()
+    {
+        if (storedSettings is not null) storedSettings.Changed -= OnSettingsChanged;
+    }
 
     public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
