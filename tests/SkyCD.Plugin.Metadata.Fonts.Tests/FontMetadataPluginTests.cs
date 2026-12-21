@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+
 using Xunit;
 using SkyCD.Plugin.Metadata.Fonts.Models;
 using SkyCD.TestSupport;

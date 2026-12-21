@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Database.PluginData;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Fonts.Exceptions;
 using SkyCD.Plugin.Metadata.Fonts.Models;
 
@@ -19,7 +18,7 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// empty string. Disabling collection, an unreadable face, a missing name table and an oversized table all
 /// yield the same "no values" result instead of a failure, so a scan never stops on one damaged font.
 /// </remarks>
-public sealed class FontMetadataPlugin : IMetadataGatherer, IDisposable
+public sealed class FontMetadataPlugin : IMetadataGathererCapability, IDisposable
 {
     public string SourceId => FontSchema.MetadataSchemaId;
     public string DisplayName => "Font Metadata";
