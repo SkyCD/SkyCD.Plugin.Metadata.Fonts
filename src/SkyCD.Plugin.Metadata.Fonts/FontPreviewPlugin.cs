@@ -1,12 +1,11 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Database.PluginData;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Fonts.Exceptions;
 using SkyCD.Plugin.Metadata.Fonts.Export;
 using SkyCD.Plugin.Metadata.Fonts.Models;
@@ -22,7 +21,7 @@ namespace SkyCD.Plugin.Metadata.Fonts;
 /// yield an empty artifact list, the explicit "no preview" state. Metadata extraction is never affected by a
 /// preview failure.
 /// </remarks>
-public sealed class FontPreviewPlugin : IMetadataGatherer, IDisposable
+public sealed class FontPreviewPlugin : IMetadataGathererCapability, IDisposable
 {
     public string SourceId => FontSchema.PreviewSchemaId;
     public string DisplayName => "Font Preview";

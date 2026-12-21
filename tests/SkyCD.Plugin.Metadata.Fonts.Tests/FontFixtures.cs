@@ -1,11 +1,11 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Fonts.Models;
 using SkyCD.TestSupport;
 
@@ -155,7 +155,7 @@ internal static class FontFixtures
         return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
-    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, byte[] font,
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGathererCapability gatherer, byte[] font,
         string extension = ".ttf", string? groupKey = null, CancellationToken token = default)
     {
         using var source = new ByteArrayMetadataStream(font, budget: Math.Max(font.Length * 4L, 1_000_000));
